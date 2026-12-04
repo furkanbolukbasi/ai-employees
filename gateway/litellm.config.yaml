@@ -1,0 +1,66 @@
+# LiteLLM proxy: the agency's single model entry point. Agents only know the aliases (model_name) below.
+# To change models, edit only this file and run: docker compose restart litellm   (no rebuild needed)
+#
+# IMPORTANT: OpenRouter ":free" model IDs churn constantly. That is why every alias falls back to
+# "fast" = openrouter/free, a router that always picks a currently available free model.
+# Current free list: https://openrouter.ai/collections/free-models   |   pricing: https://openrouter.ai/pricing
+# Free tier limits (without credit): ~20 requests/min and ~50 requests/day; ~1000/day after buying $10 credit.
+model_list:
+  # Safety net: always valid, picks a random available free model. Also the fallback for everything.
+  - model_name: fast
+    litellm_params:
+      model: openrouter/openrouter/free
+      api_key: os.environ/OPENROUTER_API_KEY
+
+  # Default employee model
+  - model_name: smart
+    litellm_params:
+      model: openrouter/nvidia/nemotron-3-super-120b-a12b:free
+      api_key: os.environ/OPENROUTER_API_KEY
+
+  # LLM Council members: deliberately DIFFERENT model families (diversity = better answers)
+  - model_name: council-a
+    litellm_params:
+      model: openrouter/nvidia/nemotron-3-super-120b-a12b:free
+      api_key: os.environ/OPENROUTER_API_KEY
+  - model_name: council-b
+    litellm_params:
+      model: openrouter/qwen/qwen3-next-80b-a3b-instruct:free
+      api_key: os.environ/OPENROUTER_API_KEY
+  - model_name: council-c
+    litellm_params:
+      model: openrouter/openai/gpt-oss-120b:free
+      api_key: os.environ/OPENROUTER_API_KEY
+
+  # Council chairman: writes the final client-facing text. A paid model is recommended for quality,
+  # e.g. openrouter/anthropic/claude-sonnet-4.5 (only called on client-facing output).
+  - model_name: chairman
+    litellm_params:
+      model: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
+      api_key: os.environ/OPENROUTER_API_KEY
+
+  # OpenJarvis (Stanford) local model: `jarvis serve` exposes an OpenAI-compatible API (default :8000).
+  # Uncomment after installing; see docs/DEPLOY.md section 5.
+  # - model_name: jarvis-local
+  #   litellm_params:
+  #     model: openai/default
+  #     api_base: http://host.docker.internal:8000/v1
+  #     api_key: none
+
+router_settings:
+  num_retries: 1
+  timeout: 120
+  # If a model ID is dead or rate-limited the chain continues to the always-valid router: the agency never stops.
+  fallbacks:
+    - smart: [fast]
+    - council-a: [fast]
+    - council-b: [fast]
+    - council-c: [fast]
+    - chairman: [fast]
+
+litellm_settings:
+  drop_params: true
+  request_timeout: 120
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

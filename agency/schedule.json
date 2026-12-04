@@ -1,0 +1,10 @@
+[
+  { "agent": "sales-employee", "at": "09:00", "days": [1,2,3,4,5], "instruction": "Today's candidate sourcing sweep: score the most promising companies found and write a short first-touch draft for the top 5 targets.", "query": "software company hiring", "location": "Riga, Latvia" },
+  { "agent": "seo-employee", "at": "09:30", "days": [1,2,3,4,5], "instruction": "Identify this week's employer-visibility and job-title keyword opportunities and propose 3 careers-page article titles.", "query": "senior react developer job description" },
+  { "agent": "social-media-employee", "at": "10:00", "days": [1,3,5], "instruction": "Draft employer-brand posts for LinkedIn and X for this week.", "query": "employer branding trends recruiting" },
+  { "agent": "gtm-engineer", "at": "10:30", "days": [1], "instruction": "Write the weekly hiring scoreboard and bottleneck flags based on the ledger; do not estimate any number you did not measure.", "query": "recruitment agency marketing benchmarks" },
+  { "agent": "web-dev-employee", "at": "11:00", "days": [2,4], "instruction": "Prepare a health checklist and likely-failure triage for the careers site and application form.", "query": "careers page application form best practices" },
+  { "agent": "customer-satisfaction-employee", "at": "11:15", "days": [1,2,3,4,5], "instruction": "Write reply drafts for the 3 hardest sample scenarios in the candidate inbox and flag candidate drop-off risk." },
+  { "agent": "ad-manager-employee", "at": "11:20", "days": [3], "instruction": "Prepare a job-ad creative set and build sheet for an open software developer role." },
+  { "agent": "chief-of-staff", "at": "11:30", "days": [1,2,3,4,5], "instruction": "Daily brief: audit the status of the 7 employees from the ledger, name any stalled or failed work, and keep it within 30 lines." }
+]

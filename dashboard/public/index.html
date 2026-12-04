@@ -2,110 +2,187 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Boss Command Center - HR Agency</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boss Command Center - TalentForge AI</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <style>
     body { background-color: #0f172a; color: #f8fafc; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     .card { background-color: #1e293b; border: 1px solid #334155; color: #fff; }
     .form-control, .form-select { background-color: #0f172a; border-color: #334155; color: #fff; }
+    .form-control:focus, .form-select:focus { background-color: #0f172a; color: #fff; border-color: #2563eb; box-shadow: none; }
+    .form-control::placeholder { color: #64748b; }
     .btn-primary { background-color: #2563eb; border: none; }
-    .chat-box { height: 250px; overflow-y: auto; background-color: #0f172a; border: 1px solid #334155; padding: 10px; border-radius: 5px; }
+    .chat-box { height: 260px; overflow-y: auto; background-color: #0f172a; border: 1px solid #334155; padding: 10px; border-radius: 5px; }
+    .msg { margin-bottom: 8px; white-space: pre-wrap; }
+    .msg.boss { color: #93c5fd; } .msg.bot { color: #e2e8f0; }
+    .table { --bs-table-bg: transparent; --bs-table-color: #e2e8f0; --bs-table-border-color: #334155; }
+    .table tbody tr { cursor: pointer; } .table tbody tr:hover { background: #273449; }
+    .st { font-size: .8rem; padding: .2em .6em; border-radius: 4px; white-space: nowrap; }
+    .st-done { background: #14532d; } .st-run { background: #713f12; } .st-held { background: #1e3a8a; } .st-fail { background: #7f1d1d; }
+    .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; background:#64748b; }
+    .dot.on { background:#22c55e; } .dot.off { background:#ef4444; }
+    pre.out { white-space: pre-wrap; background:#0f172a; border:1px solid #334155; border-radius:5px; padding:12px; max-height:340px; overflow:auto; color:#e2e8f0; }
+    .muted { color:#94a3b8; }
   </style>
 </head>
 <body class="p-4">
-  <div class="container-fluid">
-    <h2 class="mb-4 text-primary">👑 Boss Command Center - Autonomous HR Agency</h2>
-    
-    <div class="row g-4">
-      <!-- Task Assignment Module -->
-      <div class="col-md-6">
-        <div class="card p-3">
-          <h5>📌 Assign New Task</h5>
-          <form id="taskForm">
-            <div class="mb-2">
-              <label>Employee / Agent</label>
-              <select id="employee" class="form-select">
-                <option>Project Manager (Chief of Staff)</option>
-                <option>Lead Researcher</option>
-                <option>Content Writer</option>
-                <option>Technical Auditor</option>
-                <option>Campaign Builder</option>
-                <option>Support Triage</option>
-                <option>Performance Analyst</option>
-                <option>Outbound / Sales Strategist</option>
-              </select>
-            </div>
-            <div class="mb-2">
-              <label>Task Description</label>
-              <input type="text" id="task_description" class="form-control" placeholder="e.g. Sourcing 5 React Developers" required>
-            </div>
-            <div class="mb-3">
-              <label>Priority / Status</label>
-              <select id="priority" class="form-select">
-                <option>Queued</option>
-                <option>In Progress</option>
-                <option>Completed</option>
-              </select>
-            </div>
-            <button type="submit" class="btn btn-primary w-100">Assign & Log to Sheet</button>
-          </form>
-          <div id="statusMsg" class="mt-2 text-success" style="display:none;">Task assigned successfully!</div>
+<div class="container-fluid">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <h2 class="text-primary m-0">Boss Command Center - TalentForge AI</h2>
+    <div id="health" class="small muted"></div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="card p-3">
+        <h5>Assign a new task</h5>
+        <form id="taskForm">
+          <div class="mb-2">
+            <label class="form-label">Employee</label>
+            <select id="employee" class="form-select"></select>
+            <div id="focus" class="small muted mt-1"></div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Task</label>
+            <input type="text" id="task_description" class="form-control" placeholder="e.g. Find 5 software companies in Riga and draft a first-touch message" required>
+          </div>
+          <div class="row g-2 mb-2" id="apifyRow">
+            <div class="col-md-7"><label class="form-label">Apify search query</label><input id="query" class="form-control" placeholder="If empty, no live data is fetched"></div>
+            <div class="col-md-5"><label class="form-label">Location (for Maps)</label><input id="location" class="form-control" placeholder="Riga, Latvia"></div>
+          </div>
+          <div class="form-check mb-3" id="councilRow">
+            <input class="form-check-input" type="checkbox" id="council" checked>
+            <label class="form-check-label" for="council">LLM Council: pick the best version for client-facing output (slower, more model calls)</label>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Assign task</button>
+        </form>
+        <div id="statusMsg" class="mt-2 small"></div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card p-3">
+        <h5>Chat with the Project Manager</h5>
+        <div id="chatBox" class="chat-box mb-2"><div class="msg bot muted">I answer from the live ledger. For an extra command type <b>@sales-employee</b> followed by the task.</div></div>
+        <div class="input-group">
+          <input type="text" id="chatInput" class="form-control" placeholder="What was done today? / @seo-employee keyword opportunities for this week">
+          <button id="chatSend" class="btn btn-primary">Send</button>
         </div>
       </div>
+    </div>
 
-      <!-- Chat with PM Module -->
-      <div class="col-md-6">
-        <div class="card p-3">
-          <h5>💬 Chat with Project Manager (Live Ledger)</h5>
-          <div id="chatBox" class="chat-box mb-2">
-            <div><strong class="text-info">PM:</strong> Good day Boss. How can I assist you with the HR Agency status today?</div>
-          </div>
-          <div class="input-group">
-            <input type="text" id="chatInput" class="form-control" placeholder="Ask about tasks, leads, blocked status...">
-            <button id="sendBtn" class="btn btn-primary">Send</button>
-          </div>
+    <div class="col-12">
+      <div class="card p-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h5 class="m-0">Live ledger (work done by each agent)</h5>
+          <span class="small muted" id="ledgerInfo"></span>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Time</th><th>Agent</th><th>Task</th><th>Status</th><th>Source</th></tr></thead>
+            <tbody id="ledger"></tbody>
+          </table>
+        </div>
+        <div id="detail" class="mt-3" hidden>
+          <div class="d-flex justify-content-between"><h6 id="detailTitle"></h6><button class="btn btn-sm btn-outline-secondary" id="detailClose">Close</button></div>
+          <div id="detailMeta" class="small muted mb-2"></div>
+          <pre class="out" id="detailOut"></pre>
         </div>
       </div>
     </div>
   </div>
+</div>
 
-  <script>
-    document.getElementById('taskForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const employee = document.getElementById('employee').value;
-      const task_description = document.getElementById('task_description').value;
-      const priority = document.getElementById('priority').value;
+<script>
+const $ = (id) => document.getElementById(id);
+const api = (p, o) => fetch(p, o).then((r) => r.json());
+let agents = [];
 
-      const res = await fetch('/api/tasks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ employee, task_description, priority })
-      });
-      if (res.ok) {
-        document.getElementById('statusMsg').style.display = 'block';
-        document.getElementById('task_description').value = '';
-        setTimeout(() => document.getElementById('statusMsg').style.display = 'none', 3000);
-      }
-    });
+function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
 
-    document.getElementById('sendBtn').addEventListener('click', async () => {
-      const input = document.getElementById('chatInput');
-      const msg = input.value.trim();
-      if (!msg) return;
+async function loadAgents() {
+  agents = await api('/api/agents');
+  const sel = $('employee');
+  for (const a of agents) { const o = el('option', a.role); o.value = a.slug; sel.appendChild(o); }
+  onAgent();
+}
+function onAgent() {
+  const a = agents.find((x) => x.slug === $('employee').value);
+  if (!a) return;
+  $('focus').textContent = a.focus;
+  $('apifyRow').style.display = a.tool ? '' : 'none';
+  $('councilRow').style.display = a.council ? '' : 'none';
+  $('council').checked = a.council;
+}
+$('employee').addEventListener('change', onAgent);
 
-      const box = document.getElementById('chatBox');
-      box.innerHTML += `<div><strong>You:</strong> ${msg}</div>`;
-      input.value = '';
+async function loadHealth() {
+  try {
+    const h = await api('/api/health');
+    const box = $('health'); box.textContent = '';
+    for (const [label, on] of [['LiteLLM', h.litellm], ['Apify', h.apify], ['Sheet', h.sheet], ['Council', !!h.council], ['Scheduler', h.scheduler]]) {
+      const s = el('span', label, 'me-3'); const d = el('span', null, 'dot ' + (on ? 'on' : 'off')); s.prepend(d); box.appendChild(s);
+    }
+  } catch {}
+}
 
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: msg })
-      });
-      const data = await res.json();
-      box.innerHTML += `<div><strong class="text-info">PM:</strong> ${data.reply}</div>`;
-      box.scrollTop = box.scrollHeight;
-    });
-  </script>
+const stClass = (s) => /Fail/.test(s) ? 'st-fail' : /Progress/.test(s) ? 'st-run' : /held/.test(s) ? 'st-held' : 'st-done';
+async function loadLedger() {
+  const rows = await api('/api/ledger?limit=50');
+  const tb = $('ledger'); tb.textContent = '';
+  for (const r of rows) {
+    const tr = el('tr');
+    tr.appendChild(el('td', new Date(r.ts).toLocaleString('en-GB'), 'small'));
+    tr.appendChild(el('td', r.agent));
+    tr.appendChild(el('td', r.task));
+    const td = el('td'); td.appendChild(el('span', r.status, 'st ' + stClass(r.status))); tr.appendChild(td);
+    tr.appendChild(el('td', r.source === 'schedule' ? 'automatic' : 'boss', 'small muted'));
+    tr.addEventListener('click', () => showDetail(r.id));
+    tb.appendChild(tr);
+  }
+  $('ledgerInfo').textContent = rows.length + ' tasks, refreshes every 5 s';
+}
+async function showDetail(id) {
+  const t = await api('/api/tasks/' + id);
+  $('detail').hidden = false;
+  $('detailTitle').textContent = t.agent + ': ' + t.task;
+  const m = t.meta || {};
+  $('detailMeta').textContent = [t.status, m.council ? 'LLM Council used' : 'single model', m.note].filter(Boolean).join(' | ');
+  $('detailOut').textContent = t.output || t.error || '(no output yet)';
+  $('detail').scrollIntoView({ behavior: 'smooth' });
+}
+$('detailClose').addEventListener('click', () => ($('detail').hidden = true));
+
+$('taskForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const a = agents.find((x) => x.slug === $('employee').value);
+  const msg = $('statusMsg');
+  try {
+    const r = await api('/api/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+      employee: a.slug, task_description: $('task_description').value, query: $('query').value || undefined,
+      location: $('location').value || undefined, council: a.council ? $('council').checked : undefined }) });
+    msg.className = 'mt-2 small ' + (r.success ? 'text-success' : 'text-danger');
+    msg.textContent = r.success ? 'Task assigned. The agent is working in the background.' : r.error;
+    if (r.success) { $('task_description').value = ''; loadLedger(); }
+  } catch (err) { msg.className = 'mt-2 small text-danger'; msg.textContent = err.message; }
+});
+
+function say(text, cls) { const d = el('div', text, 'msg ' + cls); $('chatBox').appendChild(d); $('chatBox').scrollTop = 1e9; return d; }
+async function sendChat() {
+  const text = $('chatInput').value.trim(); if (!text) return;
+  $('chatInput').value = ''; say('Boss: ' + text, 'boss');
+  const wait = say('...', 'bot muted');
+  try {
+    const r = await api('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text }) });
+    wait.className = 'msg bot'; wait.textContent = 'Project Manager: ' + r.reply;
+    if (r.taskId) loadLedger();
+  } catch (err) { wait.textContent = 'Error: ' + err.message; }
+}
+$('chatSend').addEventListener('click', sendChat);
+$('chatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
+
+loadAgents(); loadHealth(); loadLedger();
+setInterval(loadLedger, 5000); setInterval(loadHealth, 30000);
+</script>
 </body>
 </html>
