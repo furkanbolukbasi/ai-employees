@@ -1,0 +1,27 @@
+# Canlıya alma: `cp .env.example .env` (doldurun) ardından `docker compose up -d --build`
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    volumes:
+      - ./gateway/litellm.config.yaml:/app/config.yaml:ro
+    environment:
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?OPENROUTER_API_KEY gerekli}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?LITELLM_MASTER_KEY gerekli}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # OpenJarvis ana makinede çalışırsa erişim için
+    ports:
+      - "127.0.0.1:4000:4000"                 # dışarıya kapalı; yalnızca ajans ve siz (SSH tüneli)
+    restart: unless-stopped
+
+  agency:
+    build: .
+    env_file: .env
+    environment:
+      LITELLM_BASE_URL: http://litellm:4000
+    depends_on: [litellm]
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data                       # defter ve zamanlayıcı durumu kalıcı
+    restart: unless-stopped

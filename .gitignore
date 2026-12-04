@@ -62,3 +62,7 @@ employees/*/handoffs/
 employees/*/.upgrade/
 employees/**/*.new
 *.tgz
+
+# Ajans çalışma zamanı: sırlar ve canlı defter repoya girmez
+.env
+data/

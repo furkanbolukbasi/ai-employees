@@ -48,3 +48,13 @@ Kurulum kendi rutinlerini kendisi zamanlar. Önce Chief of Staff'ı kurun (diğe
 - Sheet linki ve gelen kutusuna düşen e-posta kopyaları
 - Ekran kaydı: `hire` komutları, `--selftest` çıktıları, `hr-bridge.mjs daily`, Sheet'te satırların belirmesi
 - GitHub'a `employees/*/.installed.json`, `hr-agency.config.json`, `bridge/` push edilmesi
+
+## 5. Canlı otonom ajans (LiteLLM, OpenRouter, LLM Council, Apify, OpenJarvis)
+
+Köprü yerine artık sunucuda çalışan bir katman var: `agency/` (API, orkestrasyon, zamanlayıcı), `gateway/` (LiteLLM yapılandırması), `dashboard/` (Boss Command Center). Kurulum ve mimari: `docs/DEPLOY.md`.
+
+Kısa yol:
+```
+cp .env.example .env      # anahtarları doldurun
+docker compose up -d --build
+```
